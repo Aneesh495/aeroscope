@@ -25,13 +25,19 @@ const KIND_COLOR: Record<TimelineSpan["kind"], string> = {
 };
 
 export function Timeline({ spans, windowStartMs, windowEndMs }: TimelineProps) {
-  const total = Math.max(1, windowEndMs - windowStartMs);
+  const total = windowEndMs - windowStartMs;
+  const validWindow = Number.isFinite(total) && total > 0;
   return (
     <div className="timeline" role="img" aria-label="Observation timeline">
       <div className="timeline-track">
-        {spans.map((s, i) => {
-          const left = ((s.startMs - windowStartMs) / total) * 100;
-          const width = ((s.endMs - s.startMs) / total) * 100;
+        {validWindow && spans.map((s, i) => {
+          if (!Number.isFinite(s.startMs) || !Number.isFinite(s.endMs)) return null;
+          const start = Math.max(s.startMs, windowStartMs);
+          const end = Math.min(s.endMs, windowEndMs);
+          if (end <= start) return null;
+
+          const left = ((start - windowStartMs) / total) * 100;
+          const width = ((end - start) / total) * 100;
           const isGap = s.kind === "gap";
           return (
             <div
@@ -41,6 +47,7 @@ export function Timeline({ spans, windowStartMs, windowEndMs }: TimelineProps) {
               style={{
                 left: `${left}%`,
                 width: `${width}%`,
+                boxSizing: "border-box",
                 background: KIND_COLOR[s.kind],
                 // A gap is drawn as an empty, dashed region so it reads as
                 // "no data here", not as an observed path.
