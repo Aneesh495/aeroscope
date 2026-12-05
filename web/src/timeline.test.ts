@@ -1,5 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import { pointsToSpans } from "./Timeline";
+import { pointsToSpans, Timeline, type TimelineSpan } from "./Timeline";
 
 describe("pointsToSpans", () => {
   it("marks a long interval as a gap, not an observed span", () => {
@@ -36,5 +38,39 @@ describe("pointsToSpans", () => {
       5000,
     );
     expect(spans[0].source).toBe("rx");
+  });
+});
+
+describe("Timeline", () => {
+  const render = (spans: TimelineSpan[], windowStartMs = 100, windowEndMs = 200) =>
+    renderToStaticMarkup(createElement(Timeline, { spans, windowStartMs, windowEndMs }));
+
+  it("clips spans at both window edges and retains the gap style", () => {
+    const html = render([
+      { startMs: 75, endMs: 125, kind: "observed", source: "left" },
+      { startMs: 175, endMs: 225, kind: "gap" },
+    ]);
+    expect(html).toContain('title="observed (left)" style="left:0%;width:25%;');
+    expect(html).toContain('title="gap" style="left:75%;width:25%;');
+    expect(html).toContain("border:1px dashed");
+  });
+
+  it("ignores off-screen, zero-duration, backwards, and non-finite spans", () => {
+    const html = render([
+      { startMs: 50, endMs: 100, kind: "observed" },
+      { startMs: 200, endMs: 250, kind: "observed" },
+      { startMs: 145, endMs: 145, kind: "stale" },
+      { startMs: 150, endMs: 140, kind: "stale" },
+      { startMs: Number.NaN, endMs: 150, kind: "gap" },
+      { startMs: 150, endMs: Number.POSITIVE_INFINITY, kind: "gap" },
+    ]);
+    expect(html).not.toContain("timeline-span");
+  });
+
+  it("does not draw spans in an invalid time window", () => {
+    const spans: TimelineSpan[] = [{ startMs: 100, endMs: 200, kind: "observed" }];
+    for (const [start, end] of [[150, 150], [200, 100], [100, Infinity]]) {
+      expect(render(spans, start, end)).not.toContain("timeline-span");
+    }
   });
 });
