@@ -25,11 +25,19 @@ pub struct Viewport {
 
 impl Viewport {
     pub fn new(south_lat: f64, north_lat: f64, west_lon: f64, east_lon: f64) -> Self {
+        // A span of a full turn or more (e.g. -180..180) covers every longitude.
+        // Normalizing both edges would collapse it to a zero-width span at -180,
+        // so keep it as the explicit full range [-180, 180] instead.
+        let (west_lon, east_lon) = if east_lon - west_lon >= 360.0 {
+            (-180.0, 180.0)
+        } else {
+            (normalize_lon_deg(west_lon), normalize_lon_deg(east_lon))
+        };
         Self {
             south_lat,
             north_lat,
-            west_lon: normalize_lon_deg(west_lon),
-            east_lon: normalize_lon_deg(east_lon),
+            west_lon,
+            east_lon,
             min_alt_m: None,
             max_alt_m: None,
         }
@@ -82,7 +90,8 @@ impl Viewport {
                 cols.push(c);
             }
         } else {
-            for c in w..=e {
+            // Normalized longitudes are below 180, so there is no column 180.
+            for c in w..=e.min(179) {
                 cols.push(c);
             }
         }
@@ -119,6 +128,30 @@ mod tests {
         assert!(v.contains(&Geodetic::new(5.0, 5.0, 10000.0)));
         assert!(!v.contains(&Geodetic::new(5.0, 5.0, 1000.0)));
         assert!(!v.contains(&Geodetic::new(5.0, 5.0, 20000.0)));
+    }
+
+    #[test]
+    fn full_longitude_span_contains_every_longitude() {
+        // -180..180 used to normalize to west = east = -180, a zero-width span.
+        let v = Viewport::new(-90.0, 90.0, -180.0, 180.0);
+        assert!(!v.wraps_antimeridian());
+        for lon in [-180.0, -100.0, 0.0, 100.0, 179.5] {
+            assert!(v.contains(&Geodetic::new(10.0, lon, 0.0)), "lon {lon}");
+        }
+        let cols = v.lon_columns();
+        assert_eq!(cols.len(), 360);
+        assert_eq!((cols[0], cols[359]), (-180, 179));
+        // A shifted full turn is also the whole globe.
+        let shifted = Viewport::new(0.0, 10.0, 0.0, 360.0);
+        assert!(shifted.contains(&Geodetic::new(5.0, -90.0, 0.0)));
+    }
+
+    #[test]
+    fn span_ending_at_180_still_wraps_to_minus_180() {
+        // 170..180 normalizes east to -180 and remains a valid wrapping span.
+        let v = Viewport::new(0.0, 10.0, 170.0, 180.0);
+        assert!(v.contains(&Geodetic::new(5.0, 175.0, 0.0)));
+        assert!(!v.contains(&Geodetic::new(5.0, 0.0, 0.0)));
     }
 
     #[test]
