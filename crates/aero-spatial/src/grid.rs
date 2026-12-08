@@ -142,6 +142,17 @@ mod tests {
     }
 
     #[test]
+    fn whole_globe_query_returns_every_track() {
+        let mut g = SpatialGrid::new();
+        g.upsert("a".into(), Geodetic::new(10.0, 0.0, 0.0));
+        g.upsert("b".into(), Geodetic::new(-20.0, 120.0, 0.0));
+        g.upsert("c".into(), Geodetic::new(45.0, -179.5, 0.0));
+        let mut r = g.query(&Viewport::new(-90.0, 90.0, -180.0, 180.0));
+        r.sort();
+        assert_eq!(r, vec!["a".to_string(), "b".to_string(), "c".to_string()]);
+    }
+
+    #[test]
     fn polar_position_indexable() {
         let mut g = SpatialGrid::new();
         g.upsert("np".into(), Geodetic::new(89.9, 0.0, 0.0));
