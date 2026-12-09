@@ -70,3 +70,7 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit tests
         run: npx vitest run
+      - name: Build production web bundle
+        run: |
+          npm run build
+          test -s dist/index.html
