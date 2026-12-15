@@ -28,7 +28,8 @@ export function freshnessFromAge(
   ageMs: number | null,
   state: TrackState,
 ): FreshnessLabel {
-  if (ageMs === null) {
+  // A track ahead of the active clock has no usable age.
+  if (ageMs === null || !Number.isFinite(ageMs) || ageMs < 0) {
     return {
       level: "unknown",
       text: "age unknown",
