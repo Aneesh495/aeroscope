@@ -93,6 +93,17 @@ describe("freshness", () => {
     expect(freshnessFromAge(null, "Observed").level).toBe("unknown");
   });
 
+  it("does not treat future or non-finite observations as live", () => {
+    for (const age of [-1, NaN, Infinity, -Infinity]) {
+      const label = freshnessFromAge(age, "Observed");
+      expect(label.level).toBe("unknown");
+      expect(shouldAnimate(label.level)).toBe(false);
+    }
+    expect(freshnessFromAge(0, "Observed").level).toBe("fresh");
+    expect(freshnessFromAge(5000, "Observed").level).toBe("fresh");
+    expect(freshnessFromAge(5001, "Observed").level).toBe("aging");
+  });
+
   it("only animates fresh/aging so a stale position is never moved", () => {
     expect(shouldAnimate("fresh")).toBe(true);
     expect(shouldAnimate("aging")).toBe(true);
