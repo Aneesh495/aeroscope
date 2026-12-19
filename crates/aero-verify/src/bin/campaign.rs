@@ -19,6 +19,13 @@ fn main() {
     let mode = args.first().map(|s| s.as_str()).unwrap_or("load");
 
     match mode {
+        "-h" | "--help" | "help" => {
+            println!("usage: aero-campaign [load|stress|acceptance] [options]");
+            println!("  load        run the bounded load pilot (default)");
+            println!("  stress      run the bounded stress pilot");
+            println!("  acceptance  produce an acceptance evidence bundle");
+            println!("  -h, --help  print this help");
+        }
         "load" | "stress" => run_pilot(mode),
         "acceptance" => run_acceptance(&args),
         other => {
