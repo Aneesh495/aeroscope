@@ -104,6 +104,14 @@ describe("freshness", () => {
     expect(freshnessFromAge(5001, "Observed").level).toBe("aging");
   });
 
+  it("does not label an ended track as live", () => {
+    for (const age of [0, 1000, 15000, null]) {
+      const label = freshnessFromAge(age, "Ended");
+      expect(label.text).toBe("ended");
+      expect(shouldAnimate(label.level)).toBe(false);
+    }
+  });
+
   it("only animates fresh/aging so a stale position is never moved", () => {
     expect(shouldAnimate("fresh")).toBe(true);
     expect(shouldAnimate("aging")).toBe(true);

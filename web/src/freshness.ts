@@ -28,6 +28,9 @@ export function freshnessFromAge(
   ageMs: number | null,
   state: TrackState,
 ): FreshnessLabel {
+  if (state === "Ended") {
+    return { level: "lost", text: "ended", colorHex: "#b0b0b0", glyph: "cross" };
+  }
   // A track ahead of the active clock has no usable age.
   if (ageMs === null || !Number.isFinite(ageMs) || ageMs < 0) {
     return {
