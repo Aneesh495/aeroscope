@@ -27,15 +27,28 @@ const KIND_COLOR: Record<TimelineSpan["kind"], string> = {
 export function Timeline({ spans, windowStartMs, windowEndMs }: TimelineProps) {
   const total = windowEndMs - windowStartMs;
   const validWindow = Number.isFinite(total) && total > 0;
-  return (
-    <div className="timeline" role="img" aria-label="Observation timeline">
-      <div className="timeline-track">
-        {validWindow && spans.map((s, i) => {
-          if (!Number.isFinite(s.startMs) || !Number.isFinite(s.endMs)) return null;
-          const start = Math.max(s.startMs, windowStartMs);
-          const end = Math.min(s.endMs, windowEndMs);
-          if (end <= start) return null;
+  const counts: Record<TimelineSpan["kind"], number> = {
+    observed: 0, interpolated: 0, stale: 0, gap: 0,
+  };
+  const visible = validWindow ? spans.flatMap((s, i) => {
+    if (!Number.isFinite(s.startMs) || !Number.isFinite(s.endMs)) return [];
+    const start = Math.max(s.startMs, windowStartMs);
+    const end = Math.min(s.endMs, windowEndMs);
+    if (end <= start) return [];
+    counts[s.kind]++;
+    return [{ s, i, start, end }];
+  }) : [];
+  const labels = (["observed", "interpolated", "stale", "gap"] as const)
+    .filter(kind => counts[kind] > 0)
+    .map(kind => kind === "gap"
+      ? `${counts.gap} ${counts.gap === 1 ? "gap" : "gaps"} (no data)`
+      : `${counts[kind]} ${kind}`);
+  const summary = labels.join(", ") || "no visible spans";
 
+  return (
+    <div className="timeline" role="img" aria-label={`Observation timeline: ${summary}`}>
+      <div className="timeline-track">
+        {visible.map(({ s, i, start, end }) => {
           const left = ((start - windowStartMs) / total) * 100;
           const width = ((end - start) / total) * 100;
           const isGap = s.kind === "gap";
