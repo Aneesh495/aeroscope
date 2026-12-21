@@ -67,6 +67,20 @@ describe("Timeline", () => {
     expect(html).not.toContain("timeline-span");
   });
 
+  it("names only visible observation kinds for screen readers", () => {
+    const html = render([
+      { startMs: 90, endMs: 115, kind: "observed" },
+      { startMs: 140, endMs: 155, kind: "interpolated" },
+      { startMs: 190, endMs: 230, kind: "gap" },
+      { startMs: 300, endMs: 400, kind: "stale" },
+    ]);
+    expect(html).toContain('aria-label="Observation timeline: 1 observed, 1 interpolated, 1 gap (no data)"');
+  });
+
+  it("announces that an empty window has no visible observations", () => {
+    expect(render([])).toContain('aria-label="Observation timeline: no visible spans"');
+  });
+
   it("does not draw spans in an invalid time window", () => {
     const spans: TimelineSpan[] = [{ startMs: 100, endMs: 200, kind: "observed" }];
     for (const [start, end] of [[150, 150], [200, 100], [100, Infinity]]) {
